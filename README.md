@@ -6,9 +6,12 @@ AP-Twin builds AP–RP link datasets, extracts geometry and floorplan features, 
 
 ## Dataset Attribution
 
-This repository builds on the publicly available WiFi RTT/RSS indoor positioning dataset released by Feng, Nguyen, and Luo. The dataset contains WiFi Round-Trip Time (RTT) and Received Signal Strength (RSS) measurements collected in real indoor environments with ground-truth reference positions. In this repository, the dataset is used to construct AP-RP link-level digital twin experiments across the available indoor scenarios.
+This repository uses two publicly available Wi-Fi RTT/RSS indoor positioning dataset batches released by Feng, Nguyen, and Luo. Both contain Wi-Fi Round-Trip Time (RTT) and Received Signal Strength (RSS) measurements with ground-truth reference positions.
 
-Please cite the original dataset and the associated journal article when using this repository or any results derived from it:
+- Batch 1 (DOI: `10.5281/zenodo.11558192`): Building, Office, and Apartment.
+- Batch 2 (DOI: `10.5281/zenodo.11558792`): Lecture Theatre, Corridor, and Office2 (called Office in the second source dataset).
+
+Please cite both source datasets and the associated Batch 1 journal article when using this repository or its results:
 
 ```bibtex
 @dataset{feng2024wifi,
@@ -17,6 +20,14 @@ Please cite the original dataset and the associated journal article when using t
   year      = {2024},
   publisher = {Zenodo},
   doi       = {10.5281/zenodo.11558192}
+}
+
+@dataset{feng2024wifi_batch2,
+  author    = {Feng, Xu and Nguyen, Khuong An and Luo, Zhiyuan},
+  title     = {{WiFi RSS \& RTT} dataset with different {LOS} conditions for indoor positioning},
+  year      = {2024},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.11558792}
 }
 
 @article{feng2023wifi,
@@ -425,7 +436,6 @@ output_csvs/
 
 models/
     saved_models/
-    registry/
     pretraining_setup/
 
 results/
@@ -437,7 +447,7 @@ results/
 
 ## 11. Running the pipeline
 
-From the repository root, install the packages in `requirements.txt` and prepare the datasets and floorplan features:
+After [installing the dependencies](#21-dependencies), prepare the datasets and floorplan features from the repository root:
 
 ```bash
 python data/build_dataset.py
@@ -639,26 +649,13 @@ For an independent run, use a fresh working copy so that prediction files from e
 
 ## 21. Dependencies
 
-Core dependencies:
+Install the required packages from the repository root:
 
-```text
-numpy
-pandas
-scikit-learn
-matplotlib
-joblib
+```bash
+python -m pip install -r requirements.txt
 ```
 
-Model-specific dependencies:
-
-```text
-xgboost
-torch
-torchvision
-torch_geometric
-```
-
-The optional GNN branch requires `torch_geometric`.
+The optional GraphSAGE branch also requires `torch-geometric` (imported as `torch_geometric`).
 
 ---
 

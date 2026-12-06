@@ -20,10 +20,12 @@
 #
 # Input handling:
 # - Paths are resolved relative to the repository root.
-# - The script uses the normalized representative registry and selected-best
-#   table produced by performance_metrics/compute_metrics.py.
-# - If those files are unavailable, it falls back to strict long-schema
-#   representative prediction CSVs only.
+# - Use the normalized representative prediction registry if it exists;
+#   otherwise read strict long-schema representative prediction CSVs.
+# - Independently, use the saved per-family ranking table if it exists.
+#   Otherwise rank variants using representative-seed test metrics: load the
+#   candidate metrics table if available or compute metrics from the loaded
+#   predictions.
 #
 # Inputs, preferred:
 # - output_csvs/predictions/_prediction_registry_long.csv
