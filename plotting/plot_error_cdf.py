@@ -1,31 +1,29 @@
 # ============================================================
 # plotting/plot_error_cdf.py
 # ------------------------------------------------------------
-# Section 100 — Final CDFs from saved representative prediction CSVs
+# Absolute-error CDFs from saved representative predictions
 # ------------------------------------------------------------
 # Purpose:
-# - Rebuild the final paper-grade absolute-error CDF plots from saved
-#   prediction CSVs, not from notebook memory.
-# - Run as a standalone Python script inside the repository pipeline.
+# - Plot absolute-error CDFs from saved representative prediction CSVs.
 #
 # Scientific rule:
-# - Row-level CDF: repeated scan-row absolute errors.
-# - Geometry-level CDF: unique AP-RP link absolute errors.
-# - Best model per family is selected by lowest scenario-macro RMSE.
+# - Row-level CDFs use deduplicated prediction records.
+# - Geometry-level CDFs use one aggregate record per AP–RP link.
+# - The multi-seed table ranks variants by mean test scenario-macro RMSE.
+#   Without that table, the fallback ranks representative-seed test metrics.
 # - Only representative-seed TEST predictions are used for CDF plotting.
 # - The representative seed is selected upstream using validation-median
 #   scenario-macro RMSE and is not a best-test seed.
 # - Main quantitative claims should come from mean ± std multi-seed tables.
 # - No model is trained, tuned, or selected using plots.
-# - No output is fabricated if required prediction data are missing.
+# - Plotting requires a valid registry or compatible representative prediction CSVs.
 #
-# Standalone adaptation:
+# Input handling:
 # - Paths are resolved relative to the repository root.
 # - The script uses the normalized representative registry and selected-best
 #   table produced by performance_metrics/compute_metrics.py.
 # - If those files are unavailable, it falls back to strict long-schema
 #   representative prediction CSVs only.
-# - Notebook-only display() calls are replaced by terminal-safe printing.
 #
 # Inputs, preferred:
 # - output_csvs/predictions/_prediction_registry_long.csv
@@ -52,8 +50,7 @@ from typing import Tuple
 
 import matplotlib
 
-# Use a non-interactive backend so the script works reliably from CMD,
-# terminals, CI jobs, and run_pipeline.py.
+# Use a non-interactive backend for command-line execution.
 matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
@@ -176,8 +173,7 @@ def _validate_registry(registry: pd.DataFrame) -> pd.DataFrame:
     """
     Validate and clean the representative prediction registry.
 
-    The registry must contain one row per representative prediction and must
-    not depend on any notebook variables.
+    Normalize identifiers and values, then retain one row per deduplication key.
     """
 
     registry = registry.copy()
@@ -215,8 +211,8 @@ def _validate_registry(registry: pd.DataFrame) -> pd.DataFrame:
     if "signed_error" not in registry.columns:
         registry["signed_error"] = registry["y_pred"] - registry["y_true"]
 
-    # Guard against duplicate rows caused by accidentally reading both raw
-    # prediction files and an already-normalized registry.
+    # Match identifiers, targets, and predictions when removing duplicates.
+    # This key does not necessarily distinguish independently acquired scans.
     dedup_cols = [
         "level", "target", "family", "model",
         "scenario", "unit_id", "y_true", "y_pred",
@@ -403,8 +399,9 @@ def _load_or_compute_selection(registry: pd.DataFrame) -> Tuple[pd.DataFrame, pd
     """
     Load selected-best models from compute_metrics.py if available.
 
-    If unavailable, compute the same selection rule locally from the
-    representative registry.
+    If the multi-seed selection table is unavailable, rank trained variants
+    using representative-seed test metrics. This ranking may differ from
+    the ranking based on mean test metrics across seeds.
     """
 
     if ALL_METRICS_PATH.exists():
@@ -461,7 +458,7 @@ def _empirical_cdf_values(errors: pd.Series) -> Tuple[np.ndarray, np.ndarray]:
 
 def _format_label(row: pd.Series) -> str:
     """
-    Compact curve label for final paper-grade CDF plots.
+    Format the CDF legend label for a model variant.
     """
 
     rmse = row.get("RMSE_macro", np.nan)

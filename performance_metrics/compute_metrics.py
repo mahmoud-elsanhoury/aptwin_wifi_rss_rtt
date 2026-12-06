@@ -2,19 +2,15 @@
 # performance_metrics/compute_metrics.py
 # ------------------------------------------------------------
 # Purpose:
-# - Compute final paper-grade metrics from saved prediction CSV files.
-# - Replace notebook-memory dependencies such as rf_metrics,
-#   xgb_scenario_metrics, gaussian_scenario_metrics_table,
-#   wall_xgb_predictions, and test_df.
-# - Support the agreed multi-seed protocol without changing the scientific
-#   meaning of the saved predictions.
+# - Compute descriptive test metrics from saved prediction CSVs.
+# - Report representative-seed comparisons and multi-seed summaries separately.
 #
 # Scientific protocol:
 # - This script does not train, tune, or select hyperparameters.
 # - It reads already-saved TEST prediction CSV files only.
-# - It never fabricates missing predictions.
-# - It does not downsample or alter the official test data.
-# - Micro metrics are computed over all available test samples.
+# - Source test CSVs are unmodified. The prediction registry filters invalid
+#   records and removes duplicates using the available identifiers and values.
+# - Micro metrics use the retained test prediction records.
 # - Scenario-macro metrics are computed per scenario, then averaged.
 # - Scenario-macro RMSE is the primary comparison metric because the
 #   test set is strongly scenario-imbalanced.
@@ -171,7 +167,7 @@ def list_prediction_files(kind: str) -> List[Path]:
         raise FileNotFoundError(
             f"No {kind} prediction files found in: {PREDICTION_DIR}\n"
             f"Expected pattern: {expected}\n"
-            "Run the updated multi-seed training scripts first."
+            "Run the model training scripts to generate the required prediction files."
         )
 
     return files
@@ -265,7 +261,7 @@ def normalize_target_name(raw: str) -> str:
 #
 # Scientific protocol:
 # - Conversion only changes table shape, not prediction values.
-# - Unknown schemas are rejected rather than guessed aggressively.
+# - Unsupported prediction schemas are recorded in the file audit and excluded.
 # ============================================================
 
 def attach_source_metadata(out: pd.DataFrame, source_name: str, source_kind: str) -> pd.DataFrame:
@@ -773,8 +769,8 @@ def summarize_seed_metrics(seed_metrics: pd.DataFrame) -> pd.DataFrame:
 # Section 9B — Multi-seed model selection for final reporting
 # ------------------------------------------------------------
 # Purpose:
-# - Select one model per level-target-family using mean performance
-#   across seeds, not a single representative seed.
+# - Select one trained variant per level, target, and family for descriptive
+#   comparison using mean test performance across seeds.
 #
 # Scientific protocol:
 # - Primary criterion: RMSE_macro_mean.
@@ -903,8 +899,7 @@ def main() -> None:
     seed_metrics.to_csv(seed_metrics_path, index=False)
     seed_summary.to_csv(seed_summary_path, index=False)
 
-    # Final paper/CDF model selection must be based on the multi-seed
-    # mean summary, not on a single representative seed.
+    # Rank trained variants by their multi-seed test summaries for reporting.
     selected_best = select_best_per_family_from_multiseed_summary(seed_summary)
     selected_best.to_csv(selected_path, index=False)
 

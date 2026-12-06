@@ -2,14 +2,8 @@
 # floorplan_images/build_lams.py
 # ------------------------------------------------------------
 # Purpose:
-# - Build true 40×40 AP-to-RP aligned LAMS inputs as a standalone
-#   repository script.
-# - Replace notebook-runtime objects such as:
-#       floorplan_registry
-#       subtrain_df_cnn_hybrid
-#       val_df_cnn_hybrid
-#       test_df_cnn_hybrid
-#       CNN_LAMS_DIR
+# - Build 40×40 LAMS inputs aligned with each AP–RP link from the saved
+#   wall-context splits and vector floorplans.
 #
 # Scientific protocol:
 # - This script does not train, tune, or evaluate any model.
@@ -21,9 +15,7 @@
 #       scenario, AP position, RP position, and floorplan geometry.
 # - Repeated scans of the same AP-RP link share the same LAMS image.
 # - Therefore, LAMS images are generated once per unique AP-RP geometry.
-# - No missing image output is fabricated.
-# - If required processed split files or vector floorplans are missing,
-#   the script stops clearly.
+# - Missing processed splits or vector floorplans stop image generation.
 #
 # Trusted libraries used:
 # - Pillow ImageDraw for wall rasterization.
@@ -67,11 +59,8 @@ from sklearn.preprocessing import StandardScaler
 # Section 1 — Repository paths and configuration
 # ------------------------------------------------------------
 # Purpose:
-# - Resolve all paths relative to the repository root.
-#
-# Scientific protocol:
-# - No absolute Windows path is hard-coded.
-# - The script can be launched from the repo root or by run_pipeline.py.
+# - Resolve paths relative to the repository root.
+# - Run this script after building the wall features.
 # ============================================================
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -102,8 +91,7 @@ LAMS_SIZE = 40
 LAMS_RASTER_RES_M = 0.25
 LAMS_WALL_LINE_WIDTH_PX = 2
 
-# Paper-faithful default:
-# transverse scan width equals AP-RP separation.
+# The transverse scan width equals the AP–RP separation.
 LAMS_SPAN_SCALE = 1.0
 
 LAMS_MIN_DISTANCE_M = 1e-6
@@ -281,8 +269,7 @@ def get_scenario_record(registry: dict, scenario_name: str) -> dict:
     raise KeyError(
         f"Scenario '{scenario_name}' was not found in vector floorplan registry.\n"
         f"Available keys: {list(registry.keys())}\n\n"
-        "This is intentionally not bypassed. LAMS cannot be built without "
-        "a vector floorplan for each scenario used by the LAMS branch."
+        "A vector floorplan is required for each scenario used by the LAMS branch."
     )
 
 
@@ -293,8 +280,7 @@ def get_scenario_record(registry: dict, scenario_name: str) -> dict:
 # - Convert flexible wall dictionary formats into line endpoints.
 #
 # Scientific protocol:
-# - Parsing is defensive, but does not invent missing geometry.
-# - Unsupported wall formats stop the script.
+# - Parse endpoints from the supplied wall definitions; reject unsupported formats.
 # ============================================================
 
 def as_float_pair(obj) -> Tuple[float, float]:

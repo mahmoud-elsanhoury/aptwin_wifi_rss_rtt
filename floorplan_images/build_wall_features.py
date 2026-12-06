@@ -1,16 +1,8 @@
 # ============================================================
-# Section 46 — Load and audit vector floorplans
-# ------------------------------------------------------------
-# Purpose:
-# - Load the finalized vector wall maps from the floorplan notebook.
-# - Verify that the wall registry is structurally usable before feature
-#   extraction.
+# Vector floorplan inputs
 #
-# Scientific note:
-# - This section does not train any model.
-# - It only imports the manually finalized wall geometry.
-# - The geometry-only baseline remains untouched.
-# - The wall-aware branch starts here as a separate, controlled extension.
+# The script validates the packaged wall definitions, then writes wall-aware
+# split files separately from the geometry-only inputs.
 #
 # Required input:
 # - vector_floorplans_with_internal_walls.json
@@ -27,9 +19,7 @@
 # floorplan_images/build_wall_features.py
 # ------------------------------------------------------------
 # Purpose:
-# - Build vector-floorplan wall/context features as a standalone repo script.
-# - Replace notebook-runtime variables such as DATA_PARENT, OUTPUT_DIR,
-#   all_links, train_df, subtrain_df, and val_df.
+# - Add wall-obstruction and endpoint-context features to the saved AP–RP splits.
 #
 # Scientific protocol:
 # - This script does not train, tune, or evaluate any model.
@@ -38,7 +28,7 @@
 # - Shapely is used for trusted computational geometry operations.
 # - The official train/test split is preserved.
 # - The RP-level validation split produced by data/build_dataset.py is preserved.
-# - No artificial outputs are forced. Missing required files stop the script.
+# - Missing required files stop feature extraction.
 #
 # Inputs:
 # - output_csvs/processed_features/row_train.csv
@@ -47,7 +37,7 @@
 # - output_csvs/processed_features/geometry_train.csv
 # - output_csvs/processed_features/geometry_val.csv
 # - output_csvs/processed_features/geometry_test.csv
-# - outputs_floorplan_vector_builder/json/vector_floorplans_with_internal_walls.json
+# - floorplan_images/corrected/vector_floorplans_with_internal_walls.json
 #
 # Outputs:
 # - output_csvs/processed_features/row_train_wall_obstruction.csv
@@ -90,10 +80,6 @@ except Exception as exc:
 # ------------------------------------------------------------
 # Purpose:
 # - Resolve all required paths relative to the repository root.
-#
-# Scientific protocol:
-# - No absolute Windows path is hard-coded.
-# - The script can be run from any terminal location.
 # ============================================================
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -184,8 +170,9 @@ def find_floorplan_json() -> Path:
         "Could not find vector_floorplans_with_internal_walls.json.\n"
         "Checked:\n"
         f"{checked}\n\n"
-        "Place the finalized vector floorplan JSON in one of these locations, "
-        "or run the floorplan vector builder first."
+        "Use the packaged floorplan file at "
+        "floorplan_images/corrected/vector_floorplans_with_internal_walls.json "
+        "or place it in another listed location."
     )
 
 

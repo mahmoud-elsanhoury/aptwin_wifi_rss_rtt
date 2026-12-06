@@ -1,5 +1,5 @@
 # ============================================================
-# Section 9 — Feature set, targets, and leakage control
+# Feature set, targets, and leakage control
 # ------------------------------------------------------------
 # Purpose:
 # - Define the base geometry/context features.
@@ -12,7 +12,6 @@
 #   main model.
 # - AP identity and scenario identity are not included in the primary
 #   model to reduce memorization.
-# - Optional identity features may be tested only as ablations later.
 #
 # Base features:
 # - RX_x, RX_y

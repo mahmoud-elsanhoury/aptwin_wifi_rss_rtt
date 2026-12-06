@@ -3,8 +3,7 @@
 # ------------------------------------------------------------
 # Purpose:
 # - Shared utilities for standalone AP Digital Twin training scripts.
-# - Keep repeated metric, path, feature, seed, and prediction-saving logic
-#   in one trusted place instead of duplicating fragile notebook state.
+# - Share metric, path, feature, seed, and prediction-writing utilities.
 #
 # Scientific protocol:
 # - Helpers do not train or tune models.
@@ -251,7 +250,7 @@ def scenario_balanced_weights(df: pd.DataFrame, scenario_col: str = "scenario") 
 # Section 7 — Metrics
 # ------------------------------------------------------------
 # Purpose:
-# - Compute the agreed metrics consistently across all model families.
+# - Compute the same metrics across model families.
 #
 # Scientific protocol:
 # - RMSE is the primary metric.
@@ -570,7 +569,7 @@ def save_multiseed_metric_tables(
     family_prefix: str,
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """
-    Save the agreed multi-seed metric tables for one training script.
+    Save validation and test metrics, seed summaries, and representative seed records.
 
     Outputs:
         <family_prefix>_multiseed_validation_metrics.csv

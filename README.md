@@ -1,11 +1,8 @@
 # AP Digital Twin for Wi-Fi RTT/RSS Indoor Positioning
 
-This repository contains the cleaned, standalone AP-link digital twin pipeline prepared from the IPIN 2026 six-environment notebook.
+Machine/deep learning AP-link digital twin for Wi-Fi RSS/RTT indoor positioning using geometry, floor-plan features, and multi-scenario evaluation.
 
-The repository converts the original notebook workflow into a reproducible GitHub-style scaffold. It builds AP-link datasets, extracts geometry and floor-plan-derived features, trains several machine learning and deep learning model families, computes final test metrics, summarizes multi-seed stability, and generates paper-ready CDF figures.
-
-The focus is a data-driven AP-link digital twin for Wi-Fi RTT/RSS indoor positioning. The default pipeline intentionally excludes conventional/pathloss equation baselines for now. The current study is not a propagation-equation comparison. Those baselines can be added later as a separate diagnostic branch if needed.
-
+AP-Twin builds AP–RP link datasets, extracts geometry and floorplan features, and evaluates machine-learning and deep-learning models that predict Wi-Fi RSS and RTT. The study does not compare the learned predictors with propagation-equation or path-loss baselines.
 
 ## Dataset Attribution
 
@@ -94,18 +91,18 @@ The pipeline follows a strict train/validation/test protocol.
 5. Create validation data only from the official training split.
 6. Use RP-level grouped validation to reduce repeated-scan leakage.
 7. Fit all scalers on subtrain data only.
-8. Use validation for model selection, representative-seed selection, and calibration.
-9. Use test data only for final reporting.
+8. Validation data are used for early stopping, checkpoint selection, calibration, and representative-seed selection, where applicable.
+9. Test metrics are used for descriptive performance comparison of the trained model variants across five fixed random seeds.
 10. Report scenario-macro metrics as the primary metrics because the dataset is scenario-imbalanced.
 
 Invalid placeholder values are treated as missing targets:
 
 ```text
 RSS = -200 dBm
-RTT = 100000 m
+RTT = 100,000 mm
 ```
 
-These values are not used as valid regression targets.
+These values are not used as valid regression targets. Retained RTT values are converted from millimetres to metres for modelling.
 
 ---
 
@@ -115,13 +112,13 @@ The repository evaluates models at two levels.
 
 ### 4.1 Row level
 
-Row-level evaluation uses repeated scan rows. Each row is an individual measurement instance.
+Row-level evaluation uses deduplicated prediction records, retaining measurement variability across distinct records.
 
-This level preserves the measurement density of the original data and reflects scan-level prediction behavior.
+Deduplication uses the available identifiers and values and therefore does not necessarily preserve every independently acquired scan.
 
 ### 4.2 Geometry level
 
-Geometry-level evaluation aggregates repeated scan rows into unique AP-RP links.
+Geometry-level evaluation averages repeated measurements over each unique AP–RP link.
 
 This level answers the question:
 
@@ -131,7 +128,7 @@ How well does the model predict the average behavior of each AP-RP link?
 
 Both levels are important:
 
-- **Row level** measures repeated-scan prediction behavior.
+- **Row level** summarizes prediction errors across the retained records.
 - **Geometry level** measures the quality of the AP-link digital twin itself.
 
 ---
@@ -160,8 +157,8 @@ Explanation:
 - `AP_x`, `AP_y`: access point coordinates.
 - `dx`, `dy`: AP-RP displacement components.
 - `distance`: Euclidean AP-RP distance.
-- `LOS_flag`: binary LOS/NLOS indicator when known.
-- `LOS_known`: indicator showing whether LOS/NLOS information is available.
+- `LOS_flag`: whether the AP is listed in the input scan’s LOS annotation.
+- `LOS_known`: whether the input CSV contains the LOS annotation column.
 
 This feature scheme is used by the core geometry-only tabular models.
 
@@ -229,34 +226,7 @@ training/train_cnn_lams.py
 
 ## 6. LOS/NLOS handling
 
-The current main pipeline keeps:
-
-```text
-LOS_flag
-LOS_known
-```
-
-These are treated as explicit floor-plan/context features.
-
-They are retained because they are part of the original notebook feature protocol. However, they should be examined later through a separate diagnostic ablation, not by modifying the current core pipeline.
-
-Recommended future diagnostic file:
-
-```text
-experiments/los_nlos_ablation.py
-```
-
-The diagnostic should compare:
-
-```text
-With LOS_flag and LOS_known
-vs.
-Without LOS_flag and LOS_known
-```
-
-The purpose is to quantify how strongly the digital twin depends on explicit LOS/NLOS labels. If removing LOS/NLOS causes only a small performance degradation, then geometry and wall-context features already capture much of the propagation structure. If the degradation is large, then explicit visibility information is important for accurate modeling.
-
-This ablation should be interpreted as a sensitivity analysis, not automatically as a replacement for the main model.
+The main feature set includes `LOS_flag` and `LOS_known`. These features come from the measurement dataset’s LOS annotations, not from inference using the vector floorplan.
 
 ---
 
@@ -338,13 +308,7 @@ Purpose:
 - represents AP-RP relationships as graph edges,
 - optional because it requires `torch_geometric`.
 
-The GNN branch is optional. If `torch_geometric` is unavailable, the pipeline can be run with:
-
-```bash
-python run_pipeline.py --skip-optional
-```
-
-No fake GNN output should be produced if the dependency is unavailable.
+The GNN branch is optional. `training/train_gnn.py` requires `torch_geometric`. Omit that script to run the other model families without PyTorch Geometric.
 
 ---
 
@@ -416,7 +380,6 @@ Bias and R² are not used for final ranking in the current multi-seed reporting 
 ap_locations/
     Floor+office+apartment_AP_coords.txt
     lecture theatre+office+corridor_AP_position.txt
-    parse_ap_locations.py
 
 data/
     first_batch/
@@ -459,7 +422,6 @@ output_csvs/
     processed_features/
     predictions/
     audits/
-    pipeline_checkpoints/
 
 models/
     saved_models/
@@ -469,71 +431,35 @@ models/
 results/
     tables/
     figures/
-
-run_pipeline.py
 ```
 
 ---
 
 ## 11. Running the pipeline
 
-First inspect the pipeline order:
+From the repository root, install the packages in `requirements.txt` and prepare the datasets and floorplan features:
 
 ```bash
-python run_pipeline.py --dry-run
+python data/build_dataset.py
+python floorplan_images/build_wall_features.py
 ```
 
-Run the default pipeline:
+The dataset builder reads the AP coordinate files. For CNN/LAMS training, also run `python floorplan_images/build_lams.py` after building the wall features.
+
+Run the included training scripts for the model families to be evaluated:
 
 ```bash
-python run_pipeline.py
+python training/train_rf.py
+python training/train_xgboost.py
+python training/train_mlp.py
+python training/train_cnn_lams.py
 ```
 
-If checkpoints already exist, the script asks:
-
-```text
-1 = Continue from latest checkpoint
-2 = Start from scratch
-```
-
-Option 1 resumes from completed checkpointed steps.
-
-Option 2 starts a fresh run. Before rerunning, it archives old prediction CSV files into a timestamped folder under:
-
-```text
-output_csvs/predictions/
-```
-
-This prevents stale prediction files from mixing with new multi-seed outputs.
-
-To skip the optional GNN branch:
+For the optional GraphSAGE branch, install PyTorch Geometric and run `python training/train_gnn.py` after the wall features are available. When the selected training scripts have saved their predictions, run:
 
 ```bash
-python run_pipeline.py --skip-optional
-```
-
-To ignore checkpoints and rerun all selected steps:
-
-```bash
-python run_pipeline.py --force-rerun
-```
-
-To start manually from a specific step:
-
-```bash
-python run_pipeline.py --start-from train_xgboost
-```
-
-To list pipeline steps and checkpoint status:
-
-```bash
-python run_pipeline.py --list-steps
-```
-
-To clear checkpoints manually:
-
-```bash
-python run_pipeline.py --clear-checkpoints
+python performance_metrics/compute_metrics.py
+python plotting/plot_error_cdf.py
 ```
 
 ---
@@ -542,8 +468,7 @@ python run_pipeline.py --clear-checkpoints
 
 | Step ID | Script | Purpose |
 |---|---|---|
-| `parse_ap_locations` | `ap_locations/parse_ap_locations.py` | Parse AP coordinate files |
-| `build_dataset` | `data/build_dataset.py` | Build AP-link row/geometry datasets |
+| `build_dataset` | `data/build_dataset.py` | Read AP coordinates and build AP-link row/geometry datasets |
 | `build_wall_features` | `floorplan_images/build_wall_features.py` | Add wall and endpoint context features |
 | `build_lams` | `floorplan_images/build_lams.py` | Build LAMS representations |
 | `train_rf` | `training/train_rf.py` | Train Random Forest models |
@@ -610,17 +535,7 @@ These files are used mainly by wall-aware XGBoost variants and related feature-l
 
 ## 15. LAMS outputs
 
-`floorplan_images/build_lams.py` writes LAMS datasets and metadata used by the CNN/LAMS branch.
-
-Typical outputs include:
-
-```text
-floorplan_images/lams/
-output_csvs/processed_features/*lams*.csv
-models/pretraining_setup/*lams*.json
-```
-
-The exact file names may depend on the current LAMS export configuration.
+`floorplan_images/build_lams.py` writes the image bank, RSS geometry tables, scalers, and metadata under `floorplan_images/lams/true_lams_40x40/`. RTT-specific tables, scalers, and metadata are written to its `rtt_lams_branch/` subdirectory.
 
 ---
 
@@ -675,7 +590,7 @@ Key files:
 | File | Meaning |
 |---|---|
 | `all_candidate_metrics_test.csv` | Metrics for all representative candidate models |
-| `selected_best_model_per_family_test.csv` | One selected representative per family, level, and target |
+| `selected_best_model_per_family_test.csv` | Trained variant per family, level, and target with the lowest mean test scenario-macro RMSE across seeds |
 | `detailed_micro_scenario_macro_metrics_test.csv` | Micro, scenario-wise, and scenario-macro details |
 | `multiseed_test_metrics_all_seeds.csv` | Scenario-macro metrics for each seed |
 | `multiseed_test_summary_mean_std.csv` | Mean ± std across seeds |
@@ -697,29 +612,13 @@ results/figures/geometry_level_best_family_abs_error_cdf.pdf
 results/tables/cdf_selected_models_used.csv
 ```
 
-The CDF plots show empirical absolute-error distributions for the selected family representatives.
+The CDF plots show absolute-error distributions from representative-seed test predictions. The per-family comparison ranks trained variants primarily by mean test scenario-macro RMSE across seeds. If the multi-seed selection table is unavailable, plotting falls back to candidate metrics from representative-seed test predictions. The two rankings need not agree. Quantitative summaries use multi-seed means and standard deviations; the test-ranked comparison is descriptive, not an independent evaluation of a model selected using those same results.
 
 ---
 
-## 19. Checkpoint behavior
+## 19. Rerunning analysis scripts
 
-The pipeline stores checkpoint files under:
-
-```text
-output_csvs/pipeline_checkpoints/
-```
-
-After each successful step, a checkpoint JSON file is written.
-
-If the pipeline stops because of an error, fix the error and rerun:
-
-```bash
-python run_pipeline.py
-```
-
-The pipeline resumes from the failed step.
-
-When choosing a fresh restart through the interactive prompt, old prediction CSV files are archived before rerunning. This protects final metric computation from stale prediction files.
+For an independent run, use a fresh working copy so that prediction files from earlier runs do not enter the new metrics and plots.
 
 ---
 
@@ -729,14 +628,12 @@ When choosing a fresh restart through the interactive prompt, old prediction CSV
 - Validation is created only from training data.
 - RP-level validation grouping is used to reduce repeated-scan leakage.
 - Scalers are fitted on subtrain only.
-- Test data are used only for final reporting.
+- Test metrics are used for descriptive comparison, not for fitting, early stopping, checkpoint selection, calibration, or representative-seed selection.
 - Scenario-macro RMSE is the primary ranking metric.
 - Scenario-macro MAE and P95 are secondary metrics.
 - Micro metrics are secondary because scenario sample counts are imbalanced.
-- CNN/LAMS and GNN are retained as comparison families, not forced headline results.
-- Weaker deep learning results should be reported honestly if they occur.
-- LOS/NLOS ablation should be added later as a separate diagnostic experiment.
-- Conventional/pathloss baselines are excluded from the current default pipeline and should not be mixed into the main data-driven comparison unless added as a separate controlled branch.
+- CNN/LAMS and GNN are evaluated as comparison families. Report the available results for each evaluated family.
+- Conventional path-loss baselines are outside the scope of this comparison.
 
 ---
 
@@ -761,56 +658,25 @@ torchvision
 torch_geometric
 ```
 
-The GNN branch requires `torch_geometric`. If unavailable, use:
-
-```bash
-python run_pipeline.py --skip-optional
-```
+The optional GNN branch requires `torch_geometric`.
 
 ---
 
 ## 22. Reproducibility notes
 
-The repository is designed to avoid notebook-memory dependency.
-
-Each stage is a standalone script. Scripts communicate through saved CSV files, model files, metadata, and result tables.
-
-The pipeline avoids:
-
-- hidden notebook state,
-- test-based seed selection,
-- fabricated missing outputs,
-- silent skipping of failed required stages,
-- mixing stale prediction files with fresh reruns,
-- choosing a best test seed.
+Each stage is a standalone script. Scripts communicate through saved CSV files, model files, metadata, and result tables. Training scripts check their required inputs, and the metric script records which prediction files it accepts or skips.
 
 ---
 
-## 23. Suggested citation
+## 23. Software citation
 
-If you use this repository, please cite the associated article once it is published.
-
-Temporary BibTeX entry:
-
-```bibtex
-@article{elsanhoury2026aptwin,
-  title   = {AP-Twin: Generative Indoor Wi-Fi RTT and RSS Measurements at Known Reference Points Using ML/DL Algorithms and Floorplan Images},
-  author  = {Elsanhoury, Mahmoud and others},
-  journal = {To be updated after publication},
-  year    = {2026},
-  note    = {Code repository: AP Digital Twin for Wi-Fi RTT/RSS Indoor Positioning}
-}
-```
-
-After publication, we will replace the placeholder fields with the final paper title, full author list, venue, DOI, and repository URL.
+Cite [AP Digital Twin for Wi-Fi RTT/RSS Indoor Positioning](https://github.com/mahmoud-elsanhoury/aptwin_wifi_rss_rtt) and include the commit SHA used in your analysis. Use `git rev-parse HEAD` to record the revision. Cite the source data separately using the references above.
 
 ---
 
 ## 24. Repository status
 
-This scaffold is prepared for the IPIN 2026 AP Digital Twin study.
-
-The current default pipeline supports:
+The repository supports:
 
 - six-scenario AP-link dataset construction,
 - row-level and geometry-level evaluation,
@@ -818,6 +684,4 @@ The current default pipeline supports:
 - Random Forest, XGBoost, Gaussian MLP, CNN/LAMS, and optional GraphSAGE GNN model families,
 - fixed multi-seed training,
 - scenario-macro metric reporting,
-- representative-seed CDF visualization,
-- checkpointed full-pipeline execution,
-- automatic archiving of stale prediction CSVs before fresh reruns.
+- representative-seed CDF visualization.

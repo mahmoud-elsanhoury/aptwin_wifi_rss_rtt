@@ -4,10 +4,8 @@
 # Purpose:
 # - Train and evaluate a trusted Random Forest baseline as a standalone
 #   repository script.
-# - Remove notebook-memory dependencies such as test_df, X_sub_s,
-#   Y_sub_s, X_test_s, y_scaler, and OUTPUT_DIR.
-# - Add the agreed fixed multi-seed reporting protocol without changing
-#   the model family, features, hyperparameters, or data splits.
+# - Use the saved row splits and run the fixed Random Forest configuration
+#   for each prescribed seed.
 #
 # Scientific protocol:
 # - Uses scikit-learn RandomForestRegressor through MultiOutputRegressor.

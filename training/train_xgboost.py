@@ -4,10 +4,8 @@
 # Purpose:
 # - Train standalone XGBoost models for the controlled AP Digital Twin
 #   tabular feature ladder.
-# - Remove notebook-memory dependencies such as test_df_wall,
-#   subtrain_df_wall_context, wall_xgb_predictions, and WALL_FEATURE_DIR.
-# - Add the agreed fixed multi-seed reporting protocol without changing
-#   the feature ladder, model candidates, or hyperparameter settings.
+# - Read saved geometry and wall-feature splits and report the fixed
+#   model variants across the prescribed seeds.
 #
 # Scientific protocol:
 # - Uses the trusted xgboost.XGBRegressor library.

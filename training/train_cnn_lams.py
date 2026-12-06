@@ -3,10 +3,8 @@
 # ------------------------------------------------------------
 # Purpose:
 # - Train standalone true LAMS CNN branches for RSS and RTT.
-# - Remove notebook-memory dependencies such as lams_bank,
-#   lams_id_subtrain, X_scalar_lams_subtrain, and RTT_LAMS_DIR.
-# - Add the agreed fixed multi-seed reporting protocol without changing
-#   the CNN architectures, LAMS inputs, feature handling, or data splits.
+# - Train on the saved LAMS bank and geometry-level tables with fixed
+#   CNN configurations and report performance across the prescribed seeds.
 #
 # Scientific protocol:
 # - Uses PyTorch for CNN training.

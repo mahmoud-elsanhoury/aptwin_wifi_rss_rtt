@@ -3,10 +3,8 @@
 # ------------------------------------------------------------
 # Purpose:
 # - Train standalone geometry-aware Gaussian MLP models for RSS/RTT.
-# - Remove notebook-memory dependencies such as HAS_TORCH, X_sub_s,
-#   Y_sub_s, w_sub_scenario, y_scaler, and test_df.
-# - Add the agreed fixed multi-seed reporting protocol without changing
-#   the model variants, architecture, calibration logic, or data splits.
+# - Read saved row splits and report the fixed Gaussian MLP variants over
+#   the prescribed seeds, with calibration based on validation data.
 #
 # Scientific protocol:
 # - Uses PyTorch because scikit-learn does not provide a native multi-output

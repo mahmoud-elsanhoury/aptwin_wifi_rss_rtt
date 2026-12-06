@@ -4,17 +4,13 @@
 # Purpose:
 # - Train and evaluate a GraphSAGE edge-regression GNN as a standalone
 #   repository script.
-# - Remove notebook-memory dependencies such as GNN_GRAPHS, test_graphs,
-#   gnn_target_scaler, and wall_xgb_predictions.
-# - Save final RSS and RTT predictions in the unified long CSV format
-#   expected by performance_metrics/compute_metrics.py.
-# - Add the agreed fixed multi-seed reporting protocol without changing
-#   the GraphSAGE architecture, graph construction, or split logic.
+# - Use saved wall-context splits to build GraphSAGE graphs.
+# - Train the fixed configuration across the prescribed seeds and export
+#   RSS and RTT predictions in the long CSV format used by compute_metrics.py.
 #
 # Scientific protocol:
 # - This script uses PyTorch Geometric, a trusted graph-learning library.
-# - If PyTorch Geometric is unavailable, the script stops clearly.
-# - No fake GNN output is created.
+# - PyTorch Geometric is required to run this branch.
 # - No hyperparameter search is performed.
 # - One fixed GraphSAGE architecture is trained.
 # - The same fixed protocol is repeated over fixed seeds.
@@ -71,9 +67,8 @@ except Exception as exc:
 
 if importlib.util.find_spec("torch_geometric") is None:
     raise RuntimeError(
-        "PyTorch Geometric is missing. No GNN experiment was run.\n"
-        "Install torch-geometric first if you want the optional GNN branch.\n"
-        "The pipeline may continue if train_gnn is configured as optional."
+        "PyTorch Geometric is required for GraphSAGE.\n"
+        "Install torch-geometric to run this script. It is not required for the other model families."
     )
 
 from torch_geometric.data import Data
@@ -101,7 +96,7 @@ PREDICTION_DIR.mkdir(parents=True, exist_ok=True)
 MODEL_DIR.mkdir(parents=True, exist_ok=True)
 RESULTS_TABLE_DIR.mkdir(parents=True, exist_ok=True)
 
-# The legacy single seed is replaced by the shared fixed seed set in common_training.SEEDS.
+# Use the shared fixed seed set in common_training.SEEDS.
 # Each seed is used as repeated experimental randomness, not as a hyperparameter.
 
 MAX_EPOCHS = 300
@@ -960,9 +955,8 @@ def main() -> None:
         seed=representative_seed,
     )
 
-    # Backward-compatible aliases for downstream scripts that still look for
-    # the previous single-seed filenames. These aliases contain the agreed
-    # representative seed, not a best test seed.
+    # Keep the existing filenames for downstream consumers of the
+    # validation-selected representative predictions.
     representative_eval_df.to_csv(MODEL_DIR / "gnn_test_predictions_geometry_level.csv", index=False)
     representative_metrics = compute_gnn_metrics(representative_eval_df, split_name="test", seed=representative_seed)
     representative_metrics.to_csv(RESULTS_TABLE_DIR / "gnn_test_metrics.csv", index=False)
