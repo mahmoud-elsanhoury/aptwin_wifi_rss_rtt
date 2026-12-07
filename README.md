@@ -4,6 +4,22 @@ Machine/deep learning AP-link digital twin for Wi-Fi RSS/RTT indoor positioning 
 
 AP-Twin builds AP–RP link datasets, extracts geometry and floorplan features, and evaluates machine-learning and deep-learning models that predict Wi-Fi RSS and RTT. The study does not compare the learned predictors with propagation-equation or path-loss baselines.
 
+## Related Publication
+
+Hafiz M. Asif, Mahmoud Elsanhoury, Naser Tarhuni, and Waseem Iqbal, “AP-Twin: Predictive Indoor Wi-Fi RSS/RTT Data Using ML/DL Algorithms and Floorplan Features,” accepted for the 15th International Conference on Networks, Communication and Computing (ICNCC 2026), Kuala Lumpur, Malaysia, December 10–12, 2026. A DOI has not yet been assigned.
+
+```bibtex
+@inproceedings{asif2026aptwin,
+  author    = {Asif, Hafiz M. and Elsanhoury, Mahmoud and Tarhuni, Naser and Iqbal, Waseem},
+  title     = {{AP-Twin}: Predictive Indoor {Wi-Fi RSS/RTT} Data Using {ML/DL} Algorithms and Floorplan Features},
+  booktitle = {{15th International Conference on Networks, Communication and Computing (ICNCC 2026), Kuala Lumpur, Malaysia, December 10–12, 2026}},
+  year      = {2026},
+  note      = {Accepted for publication}
+}
+```
+
+For the repository itself, see [Software citation](#23-software-citation).
+
 ## Dataset Attribution
 
 This repository uses two publicly available Wi-Fi RTT/RSS indoor positioning dataset batches released by Feng, Nguyen, and Luo. Both contain Wi-Fi Round-Trip Time (RTT) and Received Signal Strength (RSS) measurements with ground-truth reference positions.
